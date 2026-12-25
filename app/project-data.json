@@ -1,0 +1,52 @@
+{
+  "projects": [
+    {
+      "name": "Contributor Welcome Kit",
+      "owner": "Maya Chen",
+      "status": "On Track",
+      "recentActivity": "Tested the getting-started guide with two first-time contributors.",
+      "priority": "High",
+      "summary": "Make the first contribution easier with a clear setup guide and welcoming starter issues."
+    },
+    {
+      "name": "Accessible Dashboard",
+      "owner": "Jordan Rivera",
+      "status": "At Risk",
+      "recentActivity": "Keyboard review uncovered focus issues; fixes are ready for a second review.",
+      "priority": "High",
+      "summary": "Help every contributor navigate project updates with confidence."
+    },
+    {
+      "name": "Release Automation",
+      "owner": "Sam Okafor",
+      "status": "Blocked",
+      "recentActivity": "Waiting for a maintainer to approve the staging environment permissions.",
+      "priority": "Medium",
+      "summary": "Reduce manual release steps with repeatable checks and clear release notes."
+    },
+    {
+      "name": "Documentation Garden",
+      "owner": "Alex Morgan",
+      "status": "On Track",
+      "recentActivity": "Published three examples and opened a glossary issue for community input.",
+      "priority": "Low",
+      "summary": "Turn common questions into small, practical examples anyone can improve."
+    },
+    {
+      "name": "Community Feedback Loop",
+      "owner": "Priya Shah",
+      "status": "On Track",
+      "recentActivity": "Grouped feedback into themes and shared the next review agenda.",
+      "priority": "Medium",
+      "summary": "Connect contributor suggestions to visible, actionable improvements."
+    },
+    {
+      "name": "Issue Template Refresh",
+      "owner": "Leo Martinez",
+      "status": "Completed",
+      "recentActivity": "Merged the new bug report and feature request templates.",
+      "priority": "Low",
+      "summary": "Help contributors share useful context without a long back-and-forth."
+    }
+  ]
+}

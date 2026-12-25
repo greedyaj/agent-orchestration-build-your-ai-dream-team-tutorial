@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Project Pulse</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <main class="dashboard">
+    <header class="dashboard__header">
+      <h1 class="dashboard__title">Project Pulse</h1>
+      <p class="dashboard__subtitle">A shared view of our projects, their progress, and where you can contribute.</p>
+    </header>
+
+    <section class="dashboard__overview" aria-label="Project overview" hidden>
+      <div class="overview-stat">
+        <span class="overview-stat__value" id="total-count">0</span>
+        <span class="overview-stat__label">Total projects</span>
+      </div>
+      <div class="overview-stat">
+        <span class="overview-stat__value" id="active-count">0</span>
+        <span class="overview-stat__label">Active projects</span>
+      </div>
+      <div class="overview-stat">
+        <span class="overview-stat__value" id="at-risk-count">0</span>
+        <span class="overview-stat__label">At risk</span>
+      </div>
+      <div class="overview-stat">
+        <span class="overview-stat__value" id="blocked-count">0</span>
+        <span class="overview-stat__label">Blocked</span>
+      </div>
+    </section>
+
+    <p class="dashboard__message" id="dashboard-message" role="status" aria-live="polite" aria-atomic="true" hidden></p>
+    <noscript>
+      <p class="dashboard__message dashboard__message--error">Enable JavaScript to load projects. Serve this dashboard using Run Project Pulse Dashboard rather than opening the file directly.</p>
+    </noscript>
+    <ul class="project-grid" id="project-grid" aria-label="Projects"></ul>
+  </main>
+
+  <script>
+    "use strict";
+
+    const statusModifiers = new Map([
+      ["On Track", "on-track"],
+      ["At Risk", "at-risk"],
+      ["Blocked", "blocked"],
+      ["Completed", "completed"]
+    ]);
+    const priorityModifiers = new Map([
+      ["High", "high"],
+      ["Medium", "medium"],
+      ["Low", "low"]
+    ]);
+    const grid = document.getElementById("project-grid");
+    const message = document.getElementById("dashboard-message");
+    const overview = document.querySelector(".dashboard__overview");
+
+    function readableText(value, fallback) {
+      return typeof value === "string" && value.trim() ? value.trim() : fallback;
+    }
+
+    function createElement(tag, className, text) {
+      const element = document.createElement(tag);
+      element.className = className;
+      if (text !== undefined) element.textContent = text;
+      return element;
+    }
+
+    function showMessage(text, state) {
+      message.className = "dashboard__message" + (state ? " dashboard__message--" + state : "");
+      message.textContent = text;
+      message.hidden = false;
+    }
+
+    function addDetail(details, label, value) {
+      const detail = createElement("div", "project-card__detail");
+      detail.append(createElement("dt", "", label));
+      const description = createElement("dd", "");
+      if (typeof value === "string") {
+        description.textContent = value;
+      } else {
+        description.append(value);
+      }
+      detail.append(description);
+      details.append(detail);
+    }
+
+    function renderProject(project, index) {
+      const status = readableText(project.status, "Unknown status");
+      const priority = readableText(project.priority, "Unknown priority");
+      const statusModifier = statusModifiers.get(status) || "unknown";
+      const priorityModifier = priorityModifiers.get(priority) || "unknown";
+      const item = createElement("li", "project-grid__item");
+      const card = createElement("article", "project-card project-card--priority-" + priorityModifier);
+      const header = createElement("header", "project-card__header");
+      const heading = createElement("h2", "project-card__name", readableText(project.name, "Untitled project"));
+      heading.id = "project-name-" + (index + 1);
+      card.setAttribute("aria-labelledby", heading.id);
+      header.append(heading);
+      card.append(header);
+
+      const summary = readableText(project.summary, "");
+      if (summary) card.append(createElement("p", "project-card__summary", summary));
+
+      const details = createElement("dl", "project-card__details");
+      addDetail(details, "Owner", readableText(project.owner, "Owner not assigned"));
+      addDetail(details, "Status", createElement("span", "status-badge status-badge--" + statusModifier, status));
+      addDetail(details, "Recent activity", readableText(project.recentActivity, "No recent activity reported."));
+      addDetail(details, "Priority", createElement("span", "priority-badge priority-badge--" + priorityModifier, priority));
+      card.append(details);
+      item.append(card);
+      return item;
+    }
+
+    function renderProjects(entries) {
+      const projects = entries.filter(entry => entry !== null && typeof entry === "object" && !Array.isArray(entry));
+      const skipped = entries.length - projects.length;
+      const fragment = document.createDocumentFragment();
+      projects.forEach((project, index) => fragment.append(renderProject(project, index)));
+      grid.replaceChildren(fragment);
+
+      document.getElementById("total-count").textContent = String(projects.length);
+      document.getElementById("active-count").textContent = String(projects.filter(project => readableText(project.status, "") !== "Completed").length);
+      document.getElementById("at-risk-count").textContent = String(projects.filter(project => readableText(project.status, "") === "At Risk").length);
+      document.getElementById("blocked-count").textContent = String(projects.filter(project => readableText(project.status, "") === "Blocked").length);
+      overview.hidden = false;
+
+      if (!projects.length) {
+        showMessage(skipped ? "No valid projects to display. Invalid project entries were skipped." : "No projects yet. Add a project to project-data.json to get started.", "empty");
+      } else if (skipped) {
+        showMessage("Loaded " + projects.length + " projects. Skipped " + skipped + " invalid project " + (skipped === 1 ? "entry." : "entries."), "");
+      } else {
+        showMessage("Loaded " + projects.length + " projects.", "");
+        message.hidden = true;
+      }
+    }
+
+    async function loadProjects() {
+      showMessage("Loading projects…", "loading");
+      grid.setAttribute("aria-busy", "true");
+      try {
+        if (window.location.protocol === "file:") {
+          throw new Error("This dashboard needs a web server. Use Run Project Pulse Dashboard to open index.html.");
+        }
+        let response;
+        try {
+          response = await fetch("project-data.json");
+        } catch {
+          throw new Error("Could not fetch project-data.json. Check that the dashboard server is running, then reload.");
+        }
+        if (!response.ok) {
+          throw new Error("Could not load project-data.json (HTTP " + response.status + "). Check that the file is available, then reload.");
+        }
+        let data;
+        try {
+          data = await response.json();
+        } catch {
+          throw new Error("project-data.json contains invalid JSON. Correct the file, then reload.");
+        }
+        if (data === null || typeof data !== "object" || Array.isArray(data) || !Array.isArray(data.projects)) {
+          throw new Error("project-data.json must contain an object with a top-level projects array.");
+        }
+        renderProjects(data.projects);
+      } catch (error) {
+        grid.replaceChildren();
+        overview.hidden = true;
+        showMessage(error instanceof Error ? error.message : "Could not load projects. Please reload the dashboard.", "error");
+      } finally {
+        grid.setAttribute("aria-busy", "false");
+      }
+    }
+
+    loadProjects();
+  </script>
+</body>
+</html>
